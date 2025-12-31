@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Как хорошо ты меня знаешь?</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap');
+
+        :root {
+            --primary-color: #ff6b9d;
+            --secondary-color: #feca57;
+            --correct-color: #48dbfb;
+            --incorrect-color: #ff6b9d;
+            --bg-color: #f0f3ff;
+            --card-bg: rgba(255, 255, 255, 0.9);
+            --text-color: #333;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: linear-gradient(135deg, #ffeef8, #f0f3ff);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            color: var(--text-color);
+            overflow-x: hidden; /* КЛЮЧЕВОЕ ИЗМЕНЕНИЕ ДЛЯ ИСПРАВЛЕНИЯ ДЕРГАНИЯ */
+            position: relative;
+        }
+
+        .hearts-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .heart {
+            position: absolute;
+            top: -100px;
+            font-size: 30px;
+            animation: fall linear forwards;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(calc(100vh + 100px));
+            }
+        }
+
+        .app-container {
+            background: var(--card-bg);
+            backdrop-filter: blur(5px);
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+            position: relative;
+            z-index: 10;
+        }
+
+        .app-border {
+            padding: 4px;
+            border-radius: 24px;
+            background: linear-gradient(
+                135deg,
+                var(--primary-color),
+                var(--secondary-color)
+            );
+        }
+
+        #results-screen {
+            display: none;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        #restart-btn {
+            margin-top: auto;
+        }
+        
+        .results-screen-wrapper {
+            flex: 1;
+            overflow-y: auto;
+            margin: 20px 0;
+            padding-right: 10px;
+        }
+
+        .results-screen-wrapper::-webkit-scrollbar {
+            width: 8px;
+        }
+        .results-screen-wrapper::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        .results-screen-wrapper::-webkit-scrollbar-thumb {
+            background: var(--primary-color);
+            border-radius: 10px;
+        }
+        .results-screen-wrapper::-webkit-scrollbar-thumb:hover {
+            background: #e85a84;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            color: var(--primary-color);
+            margin-bottom: 20px;
+            animation: fadeIn 0.8s ease;
+        }
+
+        h2 {
+            font-size: 1.5rem;
+            margin-bottom: 25px;
+            color: #444;
+        }
+
+        #start-screen, #quiz-screen, #results-screen {
+            animation: fadeIn 0.8s ease;
+        }
+
+        .start-btn, .restart-btn {
+            background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            margin-top: 20px;
+        }
+
+        .start-btn:hover, .restart-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(255, 107, 157, 0.3);
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            background-color: #e0e0e0;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            height: 10px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            border-radius: 10px;
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        .answers-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .answer-btn {
+            background: #f7f9fc;
+            border: 2px solid #e1e8ed;
+            padding: 18px;
+            font-size: 1rem;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .answer-btn:hover {
+            border-color: var(--primary-color);
+            box-shadow: 0 5px 15px rgba(255, 107, 157, 0.2);
+        }
+        
+        .answer-btn.correct {
+            background-color: #d4f4dd;
+            border-color: var(--correct-color);
+            animation: pulse 0.5s ease;
+        }
+
+        .answer-btn.incorrect {
+            background-color: #ffdcdc;
+            border-color: var(--incorrect-color);
+            animation: shake 0.5s ease;
+        }
+
+        #results-screen {
+            display: none;
+            width: 100%;
+        }
+
+        .score-percentage {
+            font-size: 4rem;
+            font-weight: 700;
+            background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 20px;
+            animation: bounce 1s ease;
+        }
+
+        .result-message {
+            font-size: 1.3rem;
+            margin-bottom: 25px;
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .review-container {
+            text-align: left;
+            padding: 10px;
+        }
+
+        .review-item {
+            background: #f8f9fc;
+            border-left: 5px solid;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 5px;
+        }
+        .review-item.correct {
+            border-left-color: var(--correct-color);
+        }
+        .review-item.incorrect {
+            border-left-color: var(--incorrect-color);
+        }
+        
+        .review-item p {
+            margin: 5px 0;
+        }
+        
+        .review-item strong {
+            color: #333;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-20px); }
+            60% { transform: translateY(-10px); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        #quiz-screen, #results-screen {
+            display: none;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="hearts-background" id="hearts-background"></div>
+    <div class="app-border">
+    <div class="app-container">
+        <section id="start-screen">
+            <h1>Тест для моей любимой ✨</h1>
+            <p>Давай проверим, как хорошо ты меня знаешь! Будет интересно, обещаю ❤️</p>
+            <br>
+            <button id="start-btn" class="start-btn">Начать тест!</button>
+        </section>
+
+        <section id="quiz-screen">
+            <div class="progress-bar-container">
+                <div id="progress-bar" class="progress-bar"></div>
+            </div>
+            <h2 id="question-text">Вопрос будет здесь</h2>
+            <div id="answers-container" class="answers-container">
+            </div>
+        </section>
+
+        <section id="results-screen">
+            <h1>Результаты!</h1>
+            <div id="score-percentage" class="score-percentage">0%</div>
+            <p id="result-message" class="result-message">Сообщение здесь</p>
+            <div class="results-screen-wrapper">
+                 <div id="review-container" class="review-container">
+                </div>
+            </div>
+            <button id="restart-btn" class="restart-btn">Пройти еще раз</button>
+        </section>
+        </div>
+    </div>
+    
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            const quizData = [
+                { question: "какое мое любимое животное", answers: ["собака", "кошка", "тюлень", "бегемот"], correctAnswerIndex: 0 },
+                { question: "когда я родился?", answers: ["13.01.2005", "13.01.2006", "12.01.2006", "13.02.2006"], correctAnswerIndex: 1 },
+                { question: "Какой у меня любимый цвет?", answers: ["Синий", "Красный", "Зеленый", "Черный"], correctAnswerIndex: 3 },
+                { question: "Что я предпочитаю на завтрак?", answers: ["каша и чай", "Яичница", "Кофе и бутерброд", "Не завтракаю"], correctAnswerIndex: 0 },
+                { question: "какая у меня любимая группа?", answers: ["сектор газа", "пошлая молли", "три дня дождя", "У меня нет любимой группы"], correctAnswerIndex: 1 },
+                { question: "как зовут мою любимую девушку?)", answers: ["Вика", "Хакимбек", "Настя", "у меня нет девушки"], correctAnswerIndex: 0 },
+                { question: "Что меня может по-настоящему порадовать без повода?", answers: ["секс", "работа", "посрать", "покурить"], correctAnswerIndex: 0 },
+                { question: "Какой мой любимый напиток?", answers: ["чай", "кофе", "вода", "кола"], correctAnswerIndex: 0 },
+                { question: "в какую игру я играю?", answers: ["кс", "майнкрафт", "дота", "я не играю"], correctAnswerIndex: 2 },
+                { question: "Как я чаще выражаю любовь?", answers: ["обнимаю", "тискую за попку", "никак", "словами"], correctAnswerIndex: 1 },
+                { question: "я люблю тебя?", answers: ["не думаю", "НЕТ", "думаю что скорее всего ну нет", "ДА"], correctAnswerIndex: 3 },
+            ];
+
+            const heartsContainer = document.getElementById('hearts-background');
+            const heartSymbols = ['❤️', '💕', '💖', '💗', '💘', '💝', '💞', '💓', '💙'];
+
+            function createHeart() {
+                const heart = document.createElement('div');
+                heart.classList.add('heart');
+                heart.innerHTML = heartSymbols[Math.floor(Math.random() * heartSymbols.length)];
+                
+                heart.style.left = `${Math.random() * 100}%`;
+                
+                const duration = Math.random() * 5 + 5;
+                heart.style.animationDuration = `${duration}s`;
+                
+                const delay = Math.random() * 5;
+                heart.style.animationDelay = `${delay}s`;
+                
+                heart.style.opacity = Math.random() * 0.5 + 0.3;
+
+                heartsContainer.appendChild(heart);
+
+                setTimeout(() => {
+                    heart.remove();
+                }, (duration + delay) * 1000);
+            }
+
+            setInterval(createHeart, 300);
+
+            const startScreen = document.getElementById('start-screen');
+            const quizScreen = document.getElementById('quiz-screen');
+            const resultsScreen = document.getElementById('results-screen');
+            const startBtn = document.getElementById('start-btn');
+            const restartBtn = document.getElementById('restart-btn');
+            const questionText = document.getElementById('question-text');
+            const answersContainer = document.getElementById('answers-container');
+            const progressBar = document.getElementById('progress-bar');
+            const scorePercentageEl = document.getElementById('score-percentage');
+            const resultMessageEl = document.getElementById('result-message');
+            const reviewContainer = document.getElementById('review-container');
+
+            let currentQuestionIndex = 0;
+            let score = 0;
+            let userAnswers = [];
+
+            startBtn.addEventListener('click', startQuiz);
+            restartBtn.addEventListener('click', restartQuiz);
+
+            function startQuiz() {
+                startScreen.style.display = 'none';
+                quizScreen.style.display = 'block';
+                resultsScreen.style.display = 'none';
+                currentQuestionIndex = 0;
+                score = 0;
+                userAnswers = [];
+                showQuestion();
+            }
+
+            function showQuestion() {
+                const question = quizData[currentQuestionIndex];
+                questionText.textContent = `Вопрос ${currentQuestionIndex + 1} из ${quizData.length}: ${question.question}`;
+                
+                answersContainer.innerHTML = '';
+                question.answers.forEach((answer, index) => {
+                    const button = document.createElement('button');
+                    button.classList.add('answer-btn');
+                    button.textContent = answer;
+                    button.addEventListener('click', () => selectAnswer(index));
+                    answersContainer.appendChild(button);
+                });
+
+                updateProgressBar();
+            }
+
+            function selectAnswer(answerIndex) {
+                const question = quizData[currentQuestionIndex];
+                userAnswers.push(answerIndex);
+                
+                const buttons = answersContainer.querySelectorAll('.answer-btn');
+                buttons.forEach(btn => btn.disabled = true);
+
+                if (answerIndex === question.correctAnswerIndex) {
+                    score++;
+                }
+
+                buttons[question.correctAnswerIndex].classList.add('correct');
+                if (answerIndex !== question.correctAnswerIndex) {
+                    buttons[answerIndex].classList.add('incorrect');
+                }
+                
+                setTimeout(() => {
+                    currentQuestionIndex++;
+                    if (currentQuestionIndex < quizData.length) {
+                        showQuestion();
+                    } else {
+                        showResults();
+                    }
+                }, 1000);
+            }
+            
+            function updateProgressBar() {
+                const progress = ((currentQuestionIndex + 1) / quizData.length) * 100;
+                progressBar.style.width = `${progress}%`;
+            }
+
+            function showResults() {
+                quizScreen.style.display = 'none';
+                resultsScreen.style.display = 'block';
+
+                const percentage = Math.round((score / quizData.length) * 100);
+                scorePercentageEl.textContent = `${percentage}%`;
+                resultMessageEl.textContent = getResultMessage(percentage);
+
+                reviewContainer.innerHTML = '<h3>Разбор ответов:</h3>';
+                quizData.forEach((question, index) => {
+                    const reviewItem = document.createElement('div');
+                    const isCorrect = userAnswers[index] === question.correctAnswerIndex;
+                    reviewItem.classList.add('review-item', isCorrect ? 'correct' : 'incorrect');
+
+                    const userAnswerText = question.answers[userAnswers[index]];
+                    const correctAnswerText = question.answers[question.correctAnswerIndex];
+
+                    reviewItem.innerHTML = `
+                        <p><strong>Вопрос ${index + 1}:</strong> ${question.question}</p>
+                        <p>Твой ответ: <em>${userAnswerText}</em> ${isCorrect ? '✅' : '❌'}</p>
+                        <p>Правильный ответ: <strong>${correctAnswerText}</strong></p>
+                    `;
+                    reviewContainer.appendChild(reviewItem);
+                });
+            }
+            
+            function getResultMessage(percentage) {
+                if (percentage < 15) return "Ох... Ты, кажется, меня совсем не знаешь. Пора это исправлять! ";
+                if (percentage < 30) return "Ты молодец, но все равно лучше бы тебе меня узнать получше. ";
+                if (percentage < 50) return "Ну что ж, ты знаешь меня примерно на половину. Есть куда стремиться! ";
+                if (percentage < 65) return "Отлично но все равно есть куда стремится.";
+                if (percentage < 80) return "Ты хорошо меня знаешь, но все равно что то ты не знаешь).";
+                if (percentage < 100) return "Очень хороший результат! Ты почти на 100% меня знаешь! Умница! ";
+                return "100%!!! Ты очень хорошо меня знаешь, большая умничка! Я безумно тебя люблю! 💖💖💖";
+            }
+
+            function restartQuiz() {
+                startScreen.style.display = 'block';
+                quizScreen.style.display = 'none';
+                resultsScreen.style.display = 'none';
+                progressBar.style.width = '0%';
+            }
+        });
+    </script>
+</body>
+</html>
